@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
@@ -12,4 +14,59 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-pop-in { animation: none; }
+}
+
+/*
+ * Dark mode: instead of adding dark: classes to every component, the neutral palette is flipped
+ * here (slate scale reversed, pastel tints turned into translucent dark tints).
+ * Tailwind utilities read these variables, so every existing component adapts automatically.
+ * `white` itself is left alone because text-white is used on coloured buttons.
+ */
+.dark {
+  color-scheme: dark;
+  --color-slate-50: #0b1220;
+  --color-slate-100: #1e293b;
+  --color-slate-200: #2a3750;
+  --color-slate-300: #3b4a66;
+  --color-slate-400: #64748b;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #e2e8f0;
+  --color-slate-800: #f1f5f9;
+  --color-slate-900: #f8fafc;
+
+  --color-indigo-50: rgb(99 102 241 / 0.16);
+  --color-indigo-100: rgb(99 102 241 / 0.25);
+  --color-indigo-700: #a5b4fc;
+  --color-rose-50: rgb(244 63 94 / 0.14);
+  --color-rose-700: #fda4af;
+  --color-emerald-50: rgb(16 185 129 / 0.14);
+  --color-emerald-700: #6ee7b7;
+  --color-fuchsia-50: rgb(217 70 239 / 0.14);
+  --color-fuchsia-700: #f0abfc;
+  --color-sky-50: rgb(14 165 233 / 0.14);
+  --color-sky-700: #7dd3fc;
+  --color-amber-50: rgb(245 158 11 / 0.14);
+  --color-amber-700: #fcd34d;
+}
+.dark .bg-white { background-color: #111a2e; }
+.dark .bg-white\/80 { background-color: rgb(17 26 46 / 0.85); }
+.dark .text-indigo-600 { color: #a5b4fc; }
+.dark .text-rose-600 { color: #fb7185; }
+.dark .text-amber-600 { color: #fbbf24; }
+.dark .hover\:bg-slate-50:hover { background-color: #172036; }
+
+/* Printable e-ticket: only the ticket is printed. */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 24px;
+    box-shadow: none !important;
+  }
+  .no-print { display: none !important; }
 }

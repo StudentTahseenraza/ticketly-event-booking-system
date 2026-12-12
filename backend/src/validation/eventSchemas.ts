@@ -12,6 +12,15 @@ const dateTime = z
 
 const hasAtMostTwoDecimals = (n: number) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6;
 
+const isHttpUrl = (value: string): boolean => {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 const eventFields = {
   code: z
     .string()
@@ -23,6 +32,14 @@ const eventFields = {
   category: z.enum(CATEGORIES),
   startsAt: dateTime,
   price: z.number().min(0).max(1_000_000).refine(hasAtMostTwoDecimals, 'Price can have at most 2 decimals'),
+  // Both are optional; an empty string clears the value.
+  description: z.string().trim().max(2000, 'Description can be at most 2000 characters').optional(),
+  imageUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === '' || isHttpUrl(v), 'Image must be an http(s) link')
+    .optional(),
 };
 
 export const createEventSchema = z.object({
@@ -57,6 +74,10 @@ export const searchQuerySchema = z
     endDate: optional(dateParam),
     minPrice: optional(z.coerce.number().min(0)),
     maxPrice: optional(z.coerce.number().min(0)),
+    sortBy: optional(z.enum(['date', 'price', 'seats'])),
+    order: optional(z.enum(['asc', 'desc'])),
+    page: optional(z.coerce.number().int().min(1)),
+    limit: optional(z.coerce.number().int().min(1).max(100)),
   })
   .refine((q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice, {
     message: 'minPrice must not exceed maxPrice',

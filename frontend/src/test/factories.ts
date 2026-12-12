@@ -15,11 +15,14 @@ export const makeEvent = (over: Partial<EventItem> = {}): EventItem => ({
   startsAt: inDays(7),
   price: 1500,
   seatsAvailable: 100,
+  description: '',
+  imageUrl: '',
   ...over,
 });
 
 export const makeBooking = (over: Partial<Booking> = {}): Booking => ({
   id: 'b1',
+  reference: 'TKT-ABC12345',
   eventId: 'e1',
   event: makeEvent(),
   tickets: 2,

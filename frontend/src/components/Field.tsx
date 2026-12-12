@@ -1,4 +1,10 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { inputClass } from './ui';
 
 const labelClass = 'mb-1 block text-sm font-medium text-slate-700';
@@ -30,6 +36,23 @@ export function SelectField({
       <select id={id} className={inputClass} {...select}>
         {children}
       </select>
+    </div>
+  );
+}
+
+export function TextareaField({
+  label,
+  hint,
+  ...textarea
+}: { label: string; hint?: string } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      <textarea id={id} className={inputClass} {...textarea} />
+      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
     </div>
   );
 }

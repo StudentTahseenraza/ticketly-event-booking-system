@@ -33,6 +33,7 @@ export async function seedDatabase(options: SeedOptions): Promise<SeedResult> {
   }
   const admin = await ensureAdmin(parsed.data.adminEmail, parsed.data.adminPassword);
   const eventsCreated = await insertMissingEvents(options.now);
+  await backfillDescriptions(options.now);
   return { ...admin, eventsCreated };
 }
 
@@ -57,4 +58,15 @@ async function insertMissingEvents(now: Date): Promise<number> {
     created += result.upsertedCount;
   }
   return created;
+}
+
+/** Gives demo events created before descriptions existed a description (never overwrites one). */
+async function backfillDescriptions(now: Date): Promise<void> {
+  for (const { code, description } of buildSampleEvents(now)) {
+    if (!description) continue;
+    await Event.updateOne(
+      { code, $or: [{ description: { $exists: false } }, { description: '' }] },
+      { $set: { description } },
+    );
+  }
 }

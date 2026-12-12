@@ -25,7 +25,21 @@ export interface EventSearchFilters {
   endDate?: string;
   minPrice?: number;
   maxPrice?: number;
+  sortBy?: 'date' | 'price' | 'seats';
+  order?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
 }
+
+export interface EventPageResult {
+  items: EventDocument[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+const DEFAULT_PAGE_SIZE = 12;
 
 /** The only thing EventService needs to know about bookings (keeps it independent of that model). */
 export interface BookingLookup {
@@ -61,21 +75,27 @@ export class EventService {
     return this.events.search({ after: this.clock.now() });
   }
 
-  async search(filters: EventSearchFilters): Promise<EventDocument[]> {
+  async search(filters: EventSearchFilters): Promise<EventPageResult> {
     const from = filters.startDate ? new Date(filters.startDate) : undefined;
     const to = filters.endDate ? endOfRange(filters.endDate) : undefined;
     if (from && to && from > to) throw new ValidationError('startDate must not be after endDate');
 
-    return this.events.search({
-      after: this.clock.now(),
-      name: filters.name,
-      venue: filters.venue,
-      category: filters.category,
-      from,
-      to,
-      minPrice: filters.minPrice,
-      maxPrice: filters.maxPrice,
-    });
+    const page = filters.page ?? 1;
+    const limit = filters.limit ?? DEFAULT_PAGE_SIZE;
+    const { items, total } = await this.events.searchPage(
+      {
+        after: this.clock.now(),
+        name: filters.name,
+        venue: filters.venue,
+        category: filters.category,
+        from,
+        to,
+        minPrice: filters.minPrice,
+        maxPrice: filters.maxPrice,
+      },
+      { sortBy: filters.sortBy ?? 'date', order: filters.order ?? 'asc', page, limit },
+    );
+    return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
   }
 
   async update(id: string, patch: UpdateEventInput): Promise<EventDocument> {

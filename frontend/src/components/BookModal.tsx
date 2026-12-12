@@ -1,9 +1,11 @@
 import { useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { bookingsApi } from '../api/endpoints';
 import { errorMessage } from '../api/client';
 import { calculateTotal, formatDateTime, formatPrice } from '../lib/format';
-import type { EventItem } from '../types';
+import type { Booking, EventItem } from '../types';
 import { Modal } from './Modal';
+import { TicketView } from './TicketView';
 import { useToast } from './Toast';
 import { btnPrimary, btnSecondary, inputClass } from './ui';
 
@@ -20,6 +22,7 @@ export function BookModal({ event, onClose, onChanged }: BookModalProps) {
   const [value, setValue] = useState('1');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState<Booking | null>(null);
 
   const tickets = Number(value);
   const valid = value.trim() !== '' && Number.isInteger(tickets) && tickets >= 1 && tickets <= event.seatsAvailable;
@@ -34,15 +37,39 @@ export function BookModal({ event, onClose, onChanged }: BookModalProps) {
     setBusy(true);
     setError(null);
     try {
-      await bookingsApi.book(event.id, tickets);
+      const booking = await bookingsApi.book(event.id, tickets);
       toast.success(`Booked ${tickets} ticket${tickets === 1 ? '' : 's'} for ${event.name}`);
+      setConfirmed(booking);
       onChanged();
-      onClose();
     } catch (err) {
       setError(errorMessage(err));
       onChanged();
+    } finally {
       setBusy(false);
     }
+  }
+
+  if (confirmed) {
+    return (
+      <Modal title="Booking confirmed 🎉" onClose={onClose} size="lg">
+        <p className="mb-4 text-sm text-slate-600">
+          Your reference is <strong className="font-mono">{confirmed.reference}</strong>. You can find this ticket any
+          time under My Bookings.
+        </p>
+        <TicketView booking={confirmed} />
+        <div className="no-print mt-5 flex flex-wrap justify-end gap-3">
+          <button type="button" className={btnSecondary} onClick={() => window.print()}>
+            Print ticket
+          </button>
+          <Link to="/bookings" className={btnSecondary} onClick={onClose}>
+            View my bookings
+          </Link>
+          <button type="button" className={btnPrimary} onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </Modal>
+    );
   }
 
   return (

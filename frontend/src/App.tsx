@@ -8,6 +8,9 @@ import { AdminPage } from './pages/AdminPage';
 import { EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
+import { SavedPage } from './pages/SavedPage';
+import { ThemeProvider } from './theme/ThemeContext';
+import { WishlistProvider } from './wishlist/WishlistContext';
 import { RegisterPage } from './pages/RegisterPage';
 
 function NotFoundPage() {
@@ -23,23 +26,28 @@ function NotFoundPage() {
 export default function App() {
   return (
     <BrowserRouter>
-      <ToastProvider>
-        <AuthProvider>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-              <Route index element={<EventsPage />} />
-              <Route path="bookings" element={<MyBookingsPage />} />
-              <Route
-                path="admin"
-                element={<ProtectedRoute adminOnly><AdminPage /></ProtectedRoute>}
-              />
-            </Route>
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </AuthProvider>
-      </ToastProvider>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <WishlistProvider>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+                  <Route index element={<EventsPage />} />
+                  <Route path="saved" element={<SavedPage />} />
+                  <Route path="bookings" element={<MyBookingsPage />} />
+                  <Route
+                    path="admin"
+                    element={<ProtectedRoute adminOnly><AdminPage /></ProtectedRoute>}
+                  />
+                </Route>
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </WishlistProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

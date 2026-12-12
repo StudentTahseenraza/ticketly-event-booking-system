@@ -3,10 +3,19 @@ import { errorMessage } from '../api/client';
 import { eventsApi } from '../api/endpoints';
 import { fromLocalInputValue, toLocalInputValue } from '../lib/format';
 import { CATEGORIES, type Category, type EventItem } from '../types';
-import { Field, SelectField } from './Field';
+import { Field, SelectField, TextareaField } from './Field';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 import { btnPrimary, btnSecondary } from './ui';
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 interface EventFormModalProps {
   /** Present when editing; absent when creating. */
@@ -26,13 +35,15 @@ export function EventFormModal({ event, onClose, onSaved }: EventFormModalProps)
     startsAt: event ? toLocalInputValue(event.startsAt) : '',
     price: event ? String(event.price) : '',
     seats: '',
+    description: event?.description ?? '',
+    imageUrl: event?.imageUrl ?? '',
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const bind =
     (key: keyof typeof form) =>
-    (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       setForm((f) => ({ ...f, [key]: e.target.value }));
 
   async function submit(e: FormEvent) {
@@ -45,6 +56,8 @@ export function EventFormModal({ event, onClose, onSaved }: EventFormModalProps)
       : !form.startsAt ? 'Choose a date and time.'
       : form.price.trim() === '' || !(price >= 0) ? 'Enter a ticket price of 0 or more.'
       : !editing && !(Number.isInteger(seats) && seats >= 1) ? 'Seats must be a whole number of at least 1.'
+      : form.description.length > 2000 ? 'The description can be at most 2000 characters.'
+      : form.imageUrl.trim() && !isHttpUrl(form.imageUrl.trim()) ? 'The image must be a link starting with http:// or https://'
       : null;
     if (problem) {
       setError(problem);
@@ -60,6 +73,8 @@ export function EventFormModal({ event, onClose, onSaved }: EventFormModalProps)
       category: form.category,
       startsAt: fromLocalInputValue(form.startsAt),
       price,
+      description: form.description.trim(), // optional: '' clears it when editing
+      imageUrl: form.imageUrl.trim(),
     };
     try {
       if (event) await eventsApi.update(event.id, details); // seats are changed only via "Add seats"
@@ -88,6 +103,22 @@ export function EventFormModal({ event, onClose, onSaved }: EventFormModalProps)
         </SelectField>
         <Field label="Date and time" type="datetime-local" value={form.startsAt} onChange={bind('startsAt')} />
         <Field label="Ticket price (₹)" type="number" min={0} step="0.01" value={form.price} onChange={bind('price')} />
+        <TextareaField
+          label="Description (optional)"
+          hint="Shown when someone clicks “View details”."
+          rows={4}
+          maxLength={2000}
+          value={form.description}
+          onChange={bind('description')}
+        />
+        <Field
+          label="Image link (optional)"
+          type="url"
+          placeholder="https://…"
+          hint="Leave empty to use a coloured poster for the category."
+          value={form.imageUrl}
+          onChange={bind('imageUrl')}
+        />
         {editing ? (
           <p className="text-xs text-slate-500">Seats are managed with “Add seats” and bookings, not here.</p>
         ) : (

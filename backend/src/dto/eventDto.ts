@@ -9,6 +9,8 @@ export interface EventDto {
   startsAt: string;
   price: number;
   seatsAvailable: number;
+  description: string;
+  imageUrl: string;
 }
 
 /** The only shape in which an event leaves the API. */
@@ -21,4 +23,6 @@ export const toEventDto = (e: EventDocument): EventDto => ({
   startsAt: e.startsAt.toISOString(),
   price: e.price,
   seatsAvailable: e.seatsAvailable,
+  description: e.description ?? '',
+  imageUrl: e.imageUrl ?? '',
 });

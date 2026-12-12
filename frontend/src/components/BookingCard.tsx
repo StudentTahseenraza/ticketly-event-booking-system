@@ -1,6 +1,6 @@
 import { formatDateTime, formatPrice } from '../lib/format';
 import type { Booking } from '../types';
-import { btnDanger, cardClass } from './ui';
+import { btnDanger, btnSecondary, cardClass } from './ui';
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
@@ -11,7 +11,14 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-export function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: (booking: Booking) => void }) {
+interface BookingCardProps {
+  booking: Booking;
+  onCancel: (booking: Booking) => void;
+  /** When given, confirmed bookings get a "View ticket" button. */
+  onViewTicket?: (booking: Booking) => void;
+}
+
+export function BookingCard({ booking, onCancel, onViewTicket }: BookingCardProps) {
   const { event } = booking;
   const cancelled = booking.status === 'CANCELLED';
 
@@ -41,12 +48,22 @@ export function BookingCard({ booking, onCancel }: { booking: Booking; onCancel:
         <Stat label="Total" value={formatPrice(booking.totalPrice)} />
         <Stat label="Booked on" value={formatDateTime(booking.bookedAt)} />
       </dl>
+      <p className="mt-3 text-xs text-slate-500">
+        Reference <span className="font-mono font-semibold text-slate-700">{booking.reference}</span>
+      </p>
 
-      {booking.canCancel && (
-        <div className="mt-4 flex justify-end">
-          <button type="button" className={btnDanger} onClick={() => onCancel(booking)}>
-            Cancel booking
-          </button>
+      {(booking.canCancel || (onViewTicket && !cancelled)) && (
+        <div className="mt-4 flex flex-wrap justify-end gap-3">
+          {onViewTicket && !cancelled && (
+            <button type="button" className={btnSecondary} onClick={() => onViewTicket(booking)}>
+              View ticket
+            </button>
+          )}
+          {booking.canCancel && (
+            <button type="button" className={btnDanger} onClick={() => onCancel(booking)}>
+              Cancel booking
+            </button>
+          )}
         </div>
       )}
       {!booking.canCancel && !cancelled && (

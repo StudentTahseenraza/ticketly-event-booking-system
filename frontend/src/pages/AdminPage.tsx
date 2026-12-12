@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../api/client';
 import { eventsApi } from '../api/endpoints';
 import { AddSeatsModal } from '../components/AddSeatsModal';
+import { AdminStats } from '../components/AdminStats';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { EventBookingsModal } from '../components/EventBookingsModal';
 import { EventFormModal } from '../components/EventFormModal';
 import { EmptyState, ErrorState } from '../components/StatusViews';
 import { useToast } from '../components/Toast';
@@ -16,10 +18,13 @@ export function AdminPage() {
   const [editor, setEditor] = useState<{ event?: EventItem } | null>(null); // {} = create, {event} = edit
   const [seatsFor, setSeatsFor] = useState<EventItem | null>(null);
   const [toDelete, setToDelete] = useState<EventItem | null>(null);
+  const [bookingsFor, setBookingsFor] = useState<EventItem | null>(null);
+  const [statsKey, setStatsKey] = useState(0);
 
   const load = useCallback(async () => {
     try {
-      setState({ status: 'ready', items: await eventsApi.search() });
+      setState({ status: 'ready', items: (await eventsApi.search({}, { limit: 100 })).events });
+      setStatsKey((k) => k + 1); // the dashboard numbers may have changed too
     } catch (err) {
       setState({ status: 'error', items: [], error: errorMessage(err) });
     }
@@ -53,6 +58,8 @@ export function AdminPage() {
         </button>
       </header>
 
+      <AdminStats refreshKey={statsKey} />
+
       {state.status === 'error' ? (
         <ErrorState message={state.error ?? 'Could not load events.'} onRetry={() => void load()} />
       ) : state.status === 'loading' ? (
@@ -84,6 +91,9 @@ export function AdminPage() {
                   <td className="px-4 py-3">{formatPrice(event.price)}</td>
                   <td className="px-4 py-3">{event.seatsAvailable}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
+                    <button type="button" className={btnGhost} aria-label={`View bookings for ${event.name}`} onClick={() => setBookingsFor(event)}>
+                      Bookings
+                    </button>
                     <button type="button" className={btnGhost} aria-label={`Edit ${event.name}`} onClick={() => setEditor({ event })}>
                       Edit
                     </button>
@@ -106,6 +116,7 @@ export function AdminPage() {
         </div>
       )}
 
+      {bookingsFor && <EventBookingsModal event={bookingsFor} onClose={() => setBookingsFor(null)} />}
       {editor && <EventFormModal event={editor.event} onClose={() => setEditor(null)} onSaved={() => void load()} />}
       {seatsFor && <AddSeatsModal event={seatsFor} onClose={() => setSeatsFor(null)} onSaved={() => void load()} />}
       {toDelete && (

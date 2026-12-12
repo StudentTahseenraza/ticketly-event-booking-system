@@ -53,6 +53,22 @@ describe('seedDatabase', () => {
     expect(await Event.countDocuments({ seatsAvailable: 0 })).toBe(1);
   });
 
+  it('gives every demo event a description', async () => {
+    await seedDatabase(options);
+    expect(await Event.countDocuments({ description: '' })).toBe(0);
+  });
+
+  it('backfills a missing description on an older demo event without touching others', async () => {
+    await seedDatabase(options);
+    await Event.updateOne({ code: 'DEMO-ROCK-01' }, { description: '' });
+    await Event.updateOne({ code: 'DEMO-JAZZ-01' }, { description: 'Custom text' });
+
+    await seedDatabase(options);
+
+    expect((await Event.findOne({ code: 'DEMO-ROCK-01' }))?.description).not.toBe('');
+    expect((await Event.findOne({ code: 'DEMO-JAZZ-01' }))?.description).toBe('Custom text');
+  });
+
   it('is idempotent: a second run creates nothing new', async () => {
     await seedDatabase(options);
     const second = await seedDatabase(options);

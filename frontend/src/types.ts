@@ -22,6 +22,8 @@ export interface EventItem {
   startsAt: string; // ISO 8601, UTC
   price: number;
   seatsAvailable: number;
+  description: string; // optional on the server; '' when not set
+  imageUrl: string; // optional on the server; '' when not set
 }
 export interface EventInput {
   code: string;
@@ -31,10 +33,13 @@ export interface EventInput {
   startsAt: string;
   price: number;
   seatsAvailable: number;
+  description?: string;
+  imageUrl?: string;
 }
 
 export interface Booking {
   id: string;
+  reference: string;
   eventId: string;
   event: EventItem | null;
   tickets: number;
@@ -62,4 +67,40 @@ export interface ListState<T> {
   status: 'loading' | 'ready' | 'error';
   items: T[];
   error?: string;
+}
+
+export interface EventPage {
+  events: EventItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface SavedItem {
+  event: EventItem;
+  savedAt: string;
+  /** Saved while sold out and seats are available again. */
+  nowAvailable: boolean;
+}
+
+export interface AdminStats {
+  revenue: number;
+  ticketsSold: number;
+  confirmedBookings: number;
+  cancelledBookings: number;
+  upcomingEvents: number;
+  topEvents: { eventId: string; code: string; name: string; tickets: number; revenue: number }[];
+}
+
+export interface AdminBookingRow {
+  id: string;
+  reference: string;
+  user: { id: string; name: string; email: string } | null;
+  tickets: number;
+  unitPrice: number;
+  totalPrice: number;
+  status: 'CONFIRMED' | 'CANCELLED';
+  bookedAt: string;
+  cancelledAt: string | null;
 }

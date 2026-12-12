@@ -63,7 +63,7 @@ describe('BookModal', () => {
     expect(screen.getByText(/choose between 1 and 5 tickets/i)).toBeInTheDocument();
   });
 
-  it('books, then tells the page to refresh and closes', async () => {
+  it('books, tells the page to refresh and shows the confirmation ticket', async () => {
     vi.mocked(bookingsApi.book).mockResolvedValue(makeBooking());
     const { input, onClose, onChanged } = setup();
     fireEvent.change(input, { target: { value: '2' } });
@@ -72,7 +72,28 @@ describe('BookModal', () => {
 
     expect(bookingsApi.book).toHaveBeenCalledWith('e1', 2);
     expect(onChanged).toHaveBeenCalled();
+    expect(await screen.findByRole('heading', { name: /booking confirmed/i })).toBeInTheDocument();
+    expect(screen.getAllByText('TKT-ABC12345').length).toBeGreaterThan(0);
+    expect(onClose).not.toHaveBeenCalled(); // stays open so the user can see the ticket
+  });
+
+  it('closes from the confirmation with Done', async () => {
+    vi.mocked(bookingsApi.book).mockResolvedValue(makeBooking());
+    const { onClose } = setup();
+
+    await userEvent.click(confirmButton());
+    await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
+
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('links to My Bookings from the confirmation', async () => {
+    vi.mocked(bookingsApi.book).mockResolvedValue(makeBooking());
+    setup();
+
+    await userEvent.click(confirmButton());
+
+    expect(await screen.findByRole('link', { name: 'View my bookings' })).toHaveAttribute('href', '/bookings');
   });
 
   it('keeps the dialog open, shows the server message and refreshes when booking is refused', async () => {

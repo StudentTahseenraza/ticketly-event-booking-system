@@ -4,10 +4,11 @@ interface ModalProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  size?: 'md' | 'lg';
 }
 
 /** Accessible dialog: Escape and backdrop click close it. */
-export function Modal({ title, onClose, children }: ModalProps) {
+export function Modal({ title, onClose, children, size = 'md' }: ModalProps) {
   const titleId = useId();
 
   useEffect(() => {
@@ -20,7 +21,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 sm:items-center"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -29,7 +30,9 @@ export function Modal({ title, onClose, children }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="animate-pop-in max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className={`animate-pop-in max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-xl ${
+          size === 'lg' ? 'max-w-2xl' : 'max-w-md'
+        }`}
       >
         <h2 id={titleId} className="text-lg font-semibold text-slate-900">
           {title}

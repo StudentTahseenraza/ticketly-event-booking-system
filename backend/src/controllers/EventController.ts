@@ -16,8 +16,8 @@ export class EventController {
   });
 
   search = asyncHandler(async (_req, res) => {
-    const events = await this.events.search(res.locals.query);
-    res.json({ events: events.map(toEventDto) });
+    const { items, total, page, limit, totalPages } = await this.events.search(res.locals.query);
+    res.json({ events: items.map(toEventDto), total, page, limit, totalPages });
   });
 
   update = asyncHandler(async (req, res) => {

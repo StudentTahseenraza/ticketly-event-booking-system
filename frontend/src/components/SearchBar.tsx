@@ -1,30 +1,69 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { EMPTY_FILTERS, validateFilters } from '../lib/filters';
 import { CATEGORIES, type SearchFilters } from '../types';
 import { Field, SelectField } from './Field';
 import { btnGhost, btnPrimary, btnSecondary, cardClass } from './ui';
 
-export function SearchBar({ onSearch }: { onSearch: (filters: SearchFilters) => void }) {
-  const [draft, setDraft] = useState<SearchFilters>(EMPTY_FILTERS);
+/** How long to wait after the last change before searching automatically. */
+const DEBOUNCE_MS = 350;
+
+const keyOf = (f: SearchFilters): string => JSON.stringify(f);
+
+interface SearchBarProps {
+  onSearch: (filters: SearchFilters) => void;
+  /** The filters currently applied by the page. When they change from outside (e.g. a chip is removed) the form follows. */
+  value?: SearchFilters;
+}
+
+export function SearchBar({ onSearch, value }: SearchBarProps) {
+  const [draft, setDraft] = useState<SearchFilters>(value ?? EMPTY_FILTERS);
   const [showMore, setShowMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The filters most recently sent to (or received from) the page, so identical ones are not searched twice.
+  const lastSent = useRef(keyOf(value ?? EMPTY_FILTERS));
 
   const bind =
     (key: keyof SearchFilters) =>
     (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setDraft((d) => ({ ...d, [key]: e.target.value }));
 
+  function send(filters: SearchFilters) {
+    lastSent.current = keyOf(filters);
+    onSearch(filters);
+  }
+
+  // Follow changes made outside this form (removing a filter chip).
+  useEffect(() => {
+    if (!value || keyOf(value) === lastSent.current) return;
+    lastSent.current = keyOf(value);
+    setDraft(value);
+    setError(null);
+  }, [value]);
+
+  // Live filtering: search shortly after the user stops changing something.
+  useEffect(() => {
+    if (keyOf(draft) === lastSent.current) return;
+    const timer = setTimeout(() => {
+      if (keyOf(draft) === lastSent.current) return; // already searched (e.g. the Search button was pressed)
+      const problem = validateFilters(draft);
+      setError(problem);
+      if (!problem) send(draft);
+    }, DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
+
   function submit(e: FormEvent) {
     e.preventDefault();
     const problem = validateFilters(draft);
     setError(problem);
-    if (!problem) onSearch(draft);
+    if (!problem) send({ ...draft }); // a fresh object, so pressing Search always reloads
   }
 
   function reset() {
     setDraft(EMPTY_FILTERS);
     setError(null);
-    onSearch(EMPTY_FILTERS);
+    send(EMPTY_FILTERS);
   }
 
   return (

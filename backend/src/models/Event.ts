@@ -11,6 +11,10 @@ export interface IEvent {
   startsAt: Date;
   price: number;
   seatsAvailable: number;
+  /** Optional longer text shown on the "View details" dialog. */
+  description?: string;
+  /** Optional poster image link (http/https). Empty = a category gradient is shown instead. */
+  imageUrl?: string;
 }
 export type EventDocument = HydratedDocument<IEvent>;
 
@@ -24,6 +28,8 @@ const eventSchema = new Schema<IEvent>(
     startsAt: { type: Date, required: true, index: true },
     price: { type: Number, required: true, min: 0 },
     seatsAvailable: { type: Number, required: true, min: 0 },
+    description: { type: String, trim: true, maxlength: 2000, default: '' },
+    imageUrl: { type: String, trim: true, maxlength: 500, default: '' },
   },
   { timestamps: true },
 );
